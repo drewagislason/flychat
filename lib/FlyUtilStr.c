@@ -344,7 +344,7 @@ size_t FlyStrToCase(char *szNew, const char *szOld, size_t maxLen, fflyStrCase_t
 const char * FlyStrDateTime(time_t time)
 {
   struct tm  *pInfo;
-  static char szDateTime[22];
+  static char szDateTime[80];
 
   pInfo = localtime(&time);
   snprintf(szDateTime, sizeof(szDateTime), "%04i-%02i-%02iT%02i:%02i:%02i",
@@ -363,7 +363,7 @@ const char * FlyStrDateTimeCur(void)
 {
   time_t      t;
   struct tm  *pInfo;
-  static char szDateTime[22];
+  static char szDateTime[80];
 
   time(&t);
   pInfo = localtime(&t);

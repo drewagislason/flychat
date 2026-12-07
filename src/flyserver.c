@@ -1304,7 +1304,7 @@ int main(int argc, const char *argv[])
   ChatServerSet(pServer);
 
   // make sure we have good random #s
-  srandomdev();
+  srandom(time(NULL));
 
   // load the external .yaml files for initial tlopics and users. Topics MUST be loaded 1st.
   FlyStrCpy(pServer->szHost, CHAT_HOST, sizeof(pServer->szHost));

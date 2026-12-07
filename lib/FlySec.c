@@ -395,6 +395,7 @@ unsigned FlySecEncode(hSec_t hSec, void *pBuf, const void *pHdr, unsigned hdrLen
 {
   flySec_t     *pSec = hSec;
   uint8_t      *pOut = pBuf;
+  const uint8_t *pIn = pData;
   uint8_t       aBlock[AES_BLOCKLEN];
   unsigned      totalLen = 0;
   unsigned      i, n;
@@ -432,7 +433,7 @@ unsigned FlySecEncode(hSec_t hSec, void *pBuf, const void *pHdr, unsigned hdrLen
         n = dataLen - i;
       else
         n = sizeof(aBlock);
-      memcpy(aBlock, &pData[i], n);
+      memcpy(aBlock, &pIn[i], n);
       n = FlySecPad(aBlock, n);
       AES_CTR_xcrypt_buffer(&pSec->ctx, aBlock, AES_BLOCKLEN);
       memcpy(&pOut[FLY_SEC_PREAMBLE_SIZE + hdrLen + i], aBlock, AES_BLOCKLEN);
@@ -682,6 +683,7 @@ bool_t FlySecStreamFeed(hSec_t hSec, const void *pIn, unsigned len)
 unsigned FlySecDecode(hSec_t hSec, void *pOut, pfnProcessHdr_t pfnProcessHdr, void *pHdrAuxData)
 {
   flySec_t     *pSec    = hSec;
+  uint8_t      *pBuf    = pOut;
   uint8_t       aBlock[AES_BLOCKLEN];
   unsigned      len       = FLY_SEC_NO_DATA;
   unsigned      totalLen  = 0;
@@ -729,9 +731,9 @@ unsigned FlySecDecode(hSec_t hSec, void *pOut, pfnProcessHdr_t pfnProcessHdr, vo
       {
         memcpy(aBlock, &pSec->pStream[FLY_SEC_PREAMBLE_SIZE + hdrLen + i], AES_BLOCKLEN);
         AES_CTR_xcrypt_buffer(&pSec->ctx, aBlock, AES_BLOCKLEN);
-        memcpy(&pOut[i], aBlock, AES_BLOCKLEN);
+        memcpy(&pBuf[i], aBlock, AES_BLOCKLEN);
       }
-      len = FlySecPadRemove(pOut, len);
+      len = FlySecPadRemove(pBuf, len);
     }
 
     // remove packet from stream (which may be all of stream)

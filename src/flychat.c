@@ -607,7 +607,7 @@ int main(int argc, const char *argv[])
   FlyStrCpy(state.szPort, CHAT_PORT, sizeof(state.szPort));
 
   // make sure we have good random #s
-  srandomdev();
+  srandom(time(NULL));
 
   // load config data from the YAML file
   FlyYamlChatLoad(FLY_CHAT_YAML_SZ_CHAT_FILE, state.szHost, state.szPort);

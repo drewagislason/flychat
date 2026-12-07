@@ -194,7 +194,7 @@ flyChatUser_t    *FlyChatUserArray        (unsigned *pMaxUsers);
 flyChatUser_t    *FlyChatUserFind         (const char *szName);
 flyChatUser_t    *FlyChatUserCreate       (const char *szName, const char *szPwd, bool_t fAdmin, const char *szDescription);
 flyChatUser_t    *FlyChatUserRemove       (const char *szName);
-bool_t            FlyChatUserFollow       (flyChatUser_t *pUser, const char *szTopic, const char *szPwd);
+flyChatStatus_t   FlyChatUserFollow       (flyChatUser_t *pUser, const char *szTopic, const char *szPwd);
 bool_t            FlyChatUserIsFollowing  (flyChatUser_t *pUser, const char *szTopic);
 bool_t            FlyChatUserUnfollow     (flyChatUser_t *pUser, const char *szTopic);
 bool_t            FlyChatUserKillTopic    (const char *szTopic);
