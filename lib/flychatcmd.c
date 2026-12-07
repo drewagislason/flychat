@@ -7,7 +7,7 @@
   Copyright 2022 Drew Gislason
 *///***********************************************************************************************
 #include "flychat.h"
-#include "FlyUtilStr.h"
+#include "FlyStr.h"
 
 static flyChatCmd_t _aChatCmd[] =
 {

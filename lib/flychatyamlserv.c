@@ -6,9 +6,8 @@
 
   Copyright 2022 Drew Gislason
 *///***********************************************************************************************
+#include "FlyStr.h"
 #include "flychat.h"
-
-unsigned FlyStrCpy(char *szDst, const char *szSrc, unsigned lenLeft);
 
 static bool_t _YamlGetLine(char *szLine, unsigned size, FILE *fp)
 {
@@ -152,7 +151,7 @@ bool_t FlyYamlUserLoad(const char *szFilename, flyChatUser_t *aUsers, unsigned s
     {
       szTopic[0] = '#';
       n = strlen(szFollowingItem);
-      FlyStrCpy(&szTopic[1], &szLine[n], sizeof(szTopic) - 1);
+      FlyStrZCpy(&szTopic[1], &szLine[n], sizeof(szTopic) - 1);
 
       pTopic = FlyChatTopicFind(szTopic);
       if(pTopic)
@@ -174,14 +173,14 @@ bool_t FlyYamlUserLoad(const char *szFilename, flyChatUser_t *aUsers, unsigned s
     else if(pUser && strncmp(szLine, szDescription, strlen(szDescription)) == 0)
     {
       n = strlen(szDescription);
-      FlyStrCpy(pUser->szDescription, &szLine[n], sizeof(pUser->szDescription) - n);
+      FlyStrZCpy(pUser->szDescription, &szLine[n], sizeof(pUser->szDescription) - n);
     }
 
     // pwd
     else if(pUser && strncmp(szLine, szPwd, strlen(szPwd)) == 0)
     {
       n = strlen(szPwd);
-      FlyStrCpy(pUser->szPwd, &szLine[n], sizeof(pUser->szPwd) - n);
+      FlyStrZCpy(pUser->szPwd, &szLine[n], sizeof(pUser->szPwd) - n);
     }
 
     // new user
@@ -264,14 +263,14 @@ bool_t FlyYamlTopicLoad(const char *szFilename, flyChatTopic_t *aTopics, unsigne
     if(strncmp(szLine, szDescription, strlen(szDescription)) == 0)
     {
       n = strlen(szDescription);
-      FlyStrCpy(pTopic->szDescription, &szLine[n], sizeof(pTopic->szDescription) - n);
+      FlyStrZCpy(pTopic->szDescription, &szLine[n], sizeof(pTopic->szDescription) - n);
     }
 
     // pwd
     else if(strncmp(szLine, szPwd, strlen(szPwd)) == 0)
     {
       n = strlen(szPwd);
-      FlyStrCpy(pTopic->szPwd, &szLine[n], sizeof(pTopic->szPwd) - n);
+      FlyStrZCpy(pTopic->szPwd, &szLine[n], sizeof(pTopic->szPwd) - n);
     }
 
     // new topic
@@ -381,31 +380,6 @@ flyChatTopic_t * FlyChatTopicFind(const char *szTopic)
   }
 
   return pTopic;
-}
-
-unsigned FlyStrCpy(char *szDst, const char *szSrc, unsigned lenLeft)
-{
-  unsigned  len;
-
-  // copy as much of the source string as we can into dst
-  if(lenLeft)
-  {
-    // adjust len so the '\0' will stay within sizeof(szDst[])
-    len = strlen(szSrc);
-    if(len > lenLeft -1)
-    {
-      len = lenLeft - 1;
-      lenLeft = 0;
-    }
-    else
-      lenLeft -= len;
-
-    if(len)
-      strncpy(szDst, szSrc, len);
-    szDst[len] = '\0';
-  }
-
-  return lenLeft;
 }
 
 void FlyChatTopicPrint(void)

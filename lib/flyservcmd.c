@@ -7,7 +7,7 @@
   Copyright 2022 Drew Gislason
 *///***********************************************************************************************
 #include "flychat.h"
-#include "FlyUtilStr.h"
+#include "FlyStr.h"
 #include "FlyTime.h"
 
 /*!------------------------------------------------------------------------------------------------
@@ -30,7 +30,6 @@ flyChatStatus_t ChatCmdLogin(flyChatUser_t *pUser, char *szOut, const char *szCo
   flyChatUser_t    *pUser2;
   char              szName[CHAT_NAME_SIZE];
   char              szPwd[CHAT_PWD_SIZE];
-  unsigned          lenLeft;
   flyChatStatus_t   status = FLY_CHAT_STATUS_NOT_FOUND;
 
   // extract username, pwd from content
@@ -38,17 +37,16 @@ flyChatStatus_t ChatCmdLogin(flyChatUser_t *pUser, char *szOut, const char *szCo
   FlyStrArgCpy(szPwd, psz, sizeof(szPwd));
 
   // does the user exist and is the pwd OK?
-  lenLeft = CHAT_PACKET_SIZE;
   pUser2 = FlyChatUserFind(szName);
   if(pUser2 && (strcmp(pUser2->szPwd, szPwd) == 0))
   {
     // creaete response message
-    lenLeft = FlyStrCpy(szOut, pUser2->szName, lenLeft);
+    FlyStrZCpy(szOut, pUser2->szName, CHAT_PACKET_SIZE);
     if(pUser2->fAdmin)
-      lenLeft = FlyStrCat(szOut, ",:admin,", lenLeft);
+      FlyStrZCat(szOut, ",:admin,", CHAT_PACKET_SIZE);
     else
-      lenLeft = FlyStrCat(szOut, ",:login,", lenLeft);
-    lenLeft = FlyStrCat(szOut, CHAT_SZ_STATUS_OK, lenLeft);
+      FlyStrZCat(szOut, ",:login,", CHAT_PACKET_SIZE);
+    FlyStrZCat(szOut, CHAT_SZ_STATUS_OK, CHAT_PACKET_SIZE);
     status = FLY_CHAT_STATUS_AS_IS;
   }
 
@@ -82,7 +80,6 @@ flyChatStatus_t ChatCmdMsg(flyChatUser_t *pUser, char *szOut, const char *szCont
   void             *hChatSec;
   bool_t            fTopicOk  = FALSE;
   flyChatStatus_t   status = FLY_CHAT_STATUS_NOT_FOUND;
-  unsigned          lenLeft;
 
   // #topic message: if message part blank, then don't send
   psz = FlyStrArgCpy(szTopic, szContent, sizeof(szTopic));
@@ -120,9 +117,9 @@ flyChatStatus_t ChatCmdMsg(flyChatUser_t *pUser, char *szOut, const char *szCont
       hAddr = FlyChatConnectionGetAddr(pUser, &hChatSec);
       if(hAddr)
       {
-        lenLeft = FlyStrCpy(szMsg2, pUser->szName, CHAT_PACKET_SIZE);
-        lenLeft = FlyStrCat(szMsg2, ",:msg,", lenLeft);
-        snprintf(&szMsg2[strlen(szMsg2)], lenLeft, "%s is offline", szTopic);
+        FlyStrZCpy(szMsg2, pUser->szName, CHAT_PACKET_SIZE);
+        FlyStrZCat(szMsg2, ",:msg,", CHAT_PACKET_SIZE);
+        snprintf(&szMsg2[strlen(szMsg2)], CHAT_PACKET_SIZE - strlen(szMsg2), "%s is offline", szTopic);
         FlyChatSecSend(hChatSec, hAddr, (void *)szMsg2, strlen(szMsg2) + 1);
       }
       status = FLY_CHAT_STATUS_OK;
@@ -146,7 +143,6 @@ flyChatStatus_t ChatCmdMsg(flyChatUser_t *pUser, char *szOut, const char *szCont
 *///-----------------------------------------------------------------------------------------------
 flyChatStatus_t ChatCmdWhoAmI(flyChatUser_t *pUser, char *szOut, const char *szContent)
 {
-  unsigned          lenLeft;
   hFlySockAddr_t    hAddr;
   void             *hChatSec;
   flyChatStatus_t   status = FLY_CHAT_STATUS_NOT_FOUND;
@@ -155,11 +151,11 @@ flyChatStatus_t ChatCmdWhoAmI(flyChatUser_t *pUser, char *szOut, const char *szC
   if(hAddr)
   {
     // create the message with each topic
-    lenLeft = FlyStrCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
-    lenLeft = FlyStrCat(szOut, ",:whoami,@", lenLeft);
-    lenLeft = FlyStrCat(szOut, pUser->szName, lenLeft);
-    lenLeft = FlyStrCat(szOut, ": ", lenLeft);
-    FlyStrCat(szOut, pUser->szDescription, lenLeft);
+    FlyStrZCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
+    FlyStrZCat(szOut, ",:whoami,@", CHAT_PACKET_SIZE);
+    FlyStrZCat(szOut, pUser->szName, CHAT_PACKET_SIZE);
+    FlyStrZCat(szOut, ": ", CHAT_PACKET_SIZE);
+    FlyStrZCat(szOut, pUser->szDescription, CHAT_PACKET_SIZE);
 
     // send it out (and wait a bit so we don't overwelm receiver
     if(m_fVerbose)
@@ -192,7 +188,6 @@ flyChatStatus_t ChatCmdSetPwd(flyChatUser_t *pUser, char *szOut, const char *szC
   void             *hChatSec;
   const char       *psz;
   flyChatStatus_t   status = FLY_CHAT_STATUS_NOT_FOUND;
-  unsigned          lenLeft;
 
   psz = FlyStrArgCpy(szOldPwd, szContent, sizeof(szOldPwd));
   FlyStrArgCpy(szNewPwd, psz, sizeof(szNewPwd));
@@ -202,9 +197,9 @@ flyChatStatus_t ChatCmdSetPwd(flyChatUser_t *pUser, char *szOut, const char *szC
     if(hAddr)
     {
       // send 200 OK on new pwd
-      lenLeft = FlyStrCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
-      lenLeft = FlyStrCat(szOut, ",:setpwd,", lenLeft);
-      FlyStrCat(szOut, CHAT_SZ_STATUS_OK, lenLeft);
+      FlyStrZCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
+      FlyStrZCat(szOut, ",:setpwd,", CHAT_PACKET_SIZE);
+      FlyStrZCat(szOut, CHAT_SZ_STATUS_OK, CHAT_PACKET_SIZE);
       FlyChatSecSend(hChatSec, hAddr, (void *)szOut, strlen(szOut) + 1);
 
       // only adjust password to new one AFTER sending response
@@ -230,7 +225,7 @@ flyChatStatus_t ChatCmdSetPwd(flyChatUser_t *pUser, char *szOut, const char *szC
 *///-----------------------------------------------------------------------------------------------
 flyChatStatus_t ChatCmdSetDesc(flyChatUser_t *pUser, char *szOut, const char *szContent)
 {
-  FlyStrCpy(pUser->szDescription, szContent, CHAT_MSG_SIZE);
+  FlyStrZCpy(pUser->szDescription, szContent, CHAT_MSG_SIZE);
   return FLY_CHAT_STATUS_OK;
 }
 
@@ -257,7 +252,7 @@ flyChatStatus_t ChatCmdNewTopic(flyChatUser_t *pUser, char *szOut, const char *s
   if(*pszDescription == ':')
     pszDescription = FlyStrArgCpy(szPwd, pszDescription, sizeof(szPwd));
 
-#if 1 // FLY_DEBUG
+#if 1 // DEBUG
   printf(":newtopic #topic: %s, pwd: %s, desccription %s, content %s\n", szTopic, szPwd, pszDescription, szContent);
 #endif
 
@@ -266,7 +261,7 @@ flyChatStatus_t ChatCmdNewTopic(flyChatUser_t *pUser, char *szOut, const char *s
   if(status == FLY_CHAT_STATUS_OK)
     status = FlyChatUserFollow(pUser, szTopic, szPwd);
 
-#if FLY_DEBUG
+#if DEBUG
   printf("User:\n");
   FlyChatUserPrint(pUser);
   printf("\nTopics:\n");
@@ -299,7 +294,7 @@ flyChatStatus_t ChatCmdFollow(flyChatUser_t *pUser, char *szOut, const char *szC
 
   status = FlyChatUserFollow(pUser, szTopic, szPwd);
  
-#if FLY_DEBUG
+#if DEBUG
   FlyChatUserPrint(pUser);
 #endif
 
@@ -326,7 +321,7 @@ flyChatStatus_t ChatCmdUnfollow(flyChatUser_t *pUser, char *szOut, const char *s
   if(FlyChatUserUnfollow(pUser, szTopic))
     status = FLY_CHAT_STATUS_OK;
 
-#if FLY_DEBUG
+#if DEBUG
   FlyChatUserPrint(pUser);
 #endif
 
@@ -351,7 +346,6 @@ flyChatStatus_t ChatCmdFollowing(flyChatUser_t *pUser, char *szOut, const char *
   void             *hChatSec;
   flyChatTopic_t   *pTopic;
   unsigned          i, w;
-  unsigned          lenLeft;
   flyChatStatus_t   status = FLY_CHAT_STATUS_NOT_FOUND;
 
   hAddr = FlyChatConnectionGetAddr(pUser, &hChatSec);
@@ -361,10 +355,10 @@ flyChatStatus_t ChatCmdFollowing(flyChatUser_t *pUser, char *szOut, const char *
     for(i = 0; i < pUser->nFollowing; ++i)
     {
       // create the message with each topic
-      lenLeft = FlyStrCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
-      lenLeft = FlyStrCat(szOut, ",:following,", lenLeft);
+      FlyStrZCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
+      FlyStrZCat(szOut, ",:following,", CHAT_PACKET_SIZE);
       pTopic = pUser->ppFollowing[i];
-      snprintf(&szOut[strlen(szOut)], lenLeft, "%-*s %s%s", w, pTopic->szTopic,
+      snprintf(&szOut[strlen(szOut)], CHAT_PACKET_SIZE - strlen(szOut), "%-*s %s%s", w, pTopic->szTopic,
           *pTopic->szPwd ? "(*)" : "", pTopic->szDescription);
 
       // send it out (and wait a bit so we don't overwelm receiver
@@ -397,7 +391,6 @@ flyChatStatus_t ChatCmdTopics(flyChatUser_t *pUser, char *szOut, const char *szC
   char              szFilter[CHAT_MSG_SIZE];
   unsigned          i, w;
   unsigned          maxTopics;
-  unsigned          lenLeft;
   flyChatStatus_t   status = FLY_CHAT_STATUS_NOT_FOUND;
   bool_t            fFilterMatch;
 
@@ -431,11 +424,11 @@ flyChatStatus_t ChatCmdTopics(flyChatUser_t *pUser, char *szOut, const char *szC
        // found a match
       if(fFilterMatch)
       {
-        lenLeft = FlyStrCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
-        lenLeft = FlyStrCat(szOut, ",:topics,", lenLeft);
-        snprintf(&szOut[strlen(szOut)], lenLeft, "%-*s %s%s", w, pTopic->szTopic,
+        FlyStrZCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
+        FlyStrZCat(szOut, ",:topics,", CHAT_PACKET_SIZE);
+        snprintf(&szOut[strlen(szOut)], CHAT_PACKET_SIZE - strlen(szOut), "%-*s %s%s", w, pTopic->szTopic,
             *pTopic->szPwd ? "(*)" : "", pTopic->szDescription);
-#if FLY_DEBUG
+#if DEBUG
         printf("ChatCmdTopics: sending %s\n", szOut);
 #endif
         FlyChatSecSend(hChatSec, hAddr, szOut, strlen(szOut) + 1);
@@ -469,7 +462,6 @@ flyChatStatus_t ChatCmdUsers(flyChatUser_t *pUser, char *szOut, const char *szCo
   char              szFilter[CHAT_MSG_SIZE];
   unsigned          i, w;
   unsigned          maxUsers = 0;
-  unsigned          lenLeft;
   flyChatStatus_t   status = FLY_CHAT_STATUS_NOT_FOUND;
   bool_t            fFilterMatch;
   bool_t            fOnline;
@@ -505,9 +497,9 @@ flyChatStatus_t ChatCmdUsers(flyChatUser_t *pUser, char *szOut, const char *szCo
       {
         // create the message with each topic
         fOnline = FlyChatUserIsOnline(pUser2);
-        lenLeft = FlyStrCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
-        lenLeft = FlyStrCat(szOut, ",:users,", lenLeft);
-        snprintf(&szOut[strlen(szOut)], lenLeft, "@%-*s%s - %s", w, pUser2->szName,
+        FlyStrZCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
+        FlyStrZCat(szOut, ",:users,", CHAT_PACKET_SIZE);
+        snprintf(&szOut[strlen(szOut)], CHAT_PACKET_SIZE - strlen(szOut), "@%-*s%s - %s", w, pUser2->szName,
           fOnline ? " (online)" : "", pUser2->szDescription);
         szOut[CHAT_PACKET_SIZE - 1] = '\0';
 
@@ -556,7 +548,7 @@ flyChatStatus_t ChatCmdCreate(flyChatUser_t *pUser, char *szOut, const char *szC
       status = FLY_CHAT_STATUS_OK;
   }
 
-#if FLY_DEBUG
+#if DEBUG
   printf("\nUsers:\n");
   FlyChatUserPrintAll();
 #endif

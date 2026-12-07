@@ -6,9 +6,8 @@
 
   Copyright 2022 Drew Gislason
 *///***********************************************************************************************
+#include "FlyStr.h"
 #include "flychat.h"
-
-unsigned FlyStrCpy(char *szDst, const char *szSrc, unsigned lenLeft);
 
 static bool_t _YamlGetLine(char *szLine, unsigned size, FILE *fp)
 {
@@ -63,7 +62,7 @@ bool_t FlyYamlChatLoad(const char *szFilename, char *pszHost, char *pszPort)
         if(strncmp(szLine, szHost, strlen(szHost)) == 0)
         {
           n = strlen(szHost);
-          FlyStrCpy(pszHost, &szLine[n], FLY_SOCK_ADDRSTRLEN);
+          FlyStrZCpy(pszHost, &szLine[n], FLY_SOCK_ADDRSTRLEN);
           fWorked = TRUE;
         }
 
@@ -71,7 +70,7 @@ bool_t FlyYamlChatLoad(const char *szFilename, char *pszHost, char *pszPort)
         else if(strncmp(szLine, szPort, strlen(szPort)) == 0)
         {
           n = strlen(szPort);
-          FlyStrCpy(pszPort, &szLine[n], CHAT_PORT_SIZE);
+          FlyStrZCpy(pszPort, &szLine[n], CHAT_PORT_SIZE);
           fWorked = TRUE;
         }
       }

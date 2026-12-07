@@ -10,7 +10,7 @@
 
 *///***********************************************************************************************
 #include "FlySec.h"
-#include "FlyUtilStr.h"
+#include "FlyStr.h"
 #include "flychat.h"
 
 #define FLYCHATSEC_SANCHK   236
@@ -105,7 +105,7 @@ void FlyChatSecUserSet(void *hChatSec, const char *szName)
   flyChatSec_t  *pChatSec = hChatSec;
 
   if(FlyChatSecIsSec(hChatSec))
-    FlyStrCpy(pChatSec->szName, szName, sizeof(pChatSec->szName));
+    FlyStrZCpy(pChatSec->szName, szName, sizeof(pChatSec->szName));
 }
 
 /*!------------------------------------------------------------------------------------------------
@@ -308,7 +308,7 @@ int FlyChatSecReceive(void *hChatSec, hFlySockAddr_t hAddr, void *pData, int max
       if(!ChatSecIsAsciiz(pData, dataLen))
       {
         printf("ALERT! packet failed to decrypt properly (bad key?)\n");
-        FlyUtilDump(pData, dataLen);
+        FlyStrDump(pData, dataLen);
         len = FLY_SOCK_NO_DATA;
       }
       else
@@ -326,13 +326,13 @@ int FlyChatSecReceive(void *hChatSec, hFlySockAddr_t hAddr, void *pData, int max
         if(m_fVerbose)
         {
           printf("FlySockReceive(len %d, maxLen %d)\n", len, maxLen);
-          FlyUtilDump(aBuf, len);
+          FlyStrDump(aBuf, len);
         }
         fFed = FlySecStreamFeed(pChatSec->hSec, aBuf, (unsigned)len);
         if(!fFed)
         {
           printf("ALERT! FlySecStreamFeed failed! %d bytes\n", len);
-          FlyUtilDump(FlySecStreamPtr(pChatSec->hSec), FlySecStreamLen(pChatSec->hSec));
+          FlyStrDump(FlySecStreamPtr(pChatSec->hSec), FlySecStreamLen(pChatSec->hSec));
         }
         len = FLY_SOCK_NO_DATA;
       }
@@ -365,7 +365,7 @@ int FlyChatSecSend(void *hChatSec, hFlySockAddr_t hAddr, const void *pData, int 
       if(m_fVerbose)
       {
         printf("FlySockSend(len %d)\n", len);
-        FlyUtilDump(aOut, len);
+        FlyStrDump(aOut, len);
       }      
     }
   }

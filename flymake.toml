@@ -1,0 +1,12 @@
+[package]
+name = "flychat"
+version = "1.0.1"
+
+[dependencies]
+flylibc = { path="../flylibc/" }
+# flylibc = { git="https://github.com/drewagislason/flylibc.git" }
+
+# flychat/ (client) and flyserver are two programs in src/. Tool rules build one program per
+# source "base" name. The code both share is in lib/ (flychat's own library).
+[folders]
+"src/" = "--rt"

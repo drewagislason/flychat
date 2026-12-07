@@ -8,7 +8,7 @@
 
 *///***********************************************************************************************
 #include  <signal.h>
-#include "FlyUtilStr.h"
+#include "FlyStr.h"
 #include "FlyTime.h"
 #include "FlyKeyPrompt.h"
 #include "flychat.h"
@@ -155,7 +155,6 @@ static char * PacketNew(flyChatState_t *pState, const char *psz)
   bool_t        fLogin    = FALSE;
   bool_t        fValidCmd = TRUE;
   char          szCmd[CHAT_CMD_SIZE];
-  unsigned      lenLeft;
 
   // if content doesn't start with a command, assume cmd :msg
   if(*psz != ':')
@@ -176,7 +175,7 @@ static char * PacketNew(flyChatState_t *pState, const char *psz)
     // get new password (2nd arg)
     pszPwd = FlyStrArgCpy(szPacket, psz, CHAT_NAME_SIZE);
     if(*pszPwd)
-      FlyStrCpy(pState->szPwd, pszPwd, sizeof(pState->szPwd));
+      FlyStrZCpy(pState->szPwd, pszPwd, sizeof(pState->szPwd));
   }
 
   // must have username for all commands except :login
@@ -230,16 +229,15 @@ static char * PacketNew(flyChatState_t *pState, const char *psz)
 
     if(szPacket)
     {
-      lenLeft = CHAT_PACKET_SIZE - strlen(szPacket);
-      lenLeft = FlyStrCat(szPacket, ",", lenLeft);
-      lenLeft = FlyStrCat(szPacket, szCmd, lenLeft);
-      lenLeft = FlyStrCat(szPacket, ",", lenLeft);
+      FlyStrZCat(szPacket, ",", CHAT_PACKET_SIZE);
+      FlyStrZCat(szPacket, szCmd, CHAT_PACKET_SIZE);
+      FlyStrZCat(szPacket, ",", CHAT_PACKET_SIZE);
       if(strcmp(szCmd, ":msg") == 0)
       {
-        lenLeft = FlyStrCat(szPacket, pState->szTopic, lenLeft);
-        lenLeft = FlyStrCat(szPacket, " ", lenLeft);
+        FlyStrZCat(szPacket, pState->szTopic, CHAT_PACKET_SIZE);
+        FlyStrZCat(szPacket, " ", CHAT_PACKET_SIZE);
       }
-      lenLeft = FlyStrCat(szPacket, psz, lenLeft);
+      FlyStrZCat(szPacket, psz, CHAT_PACKET_SIZE);
     }
   }
 
@@ -400,7 +398,7 @@ static int ChatClient(flyChatState_t *pState)
 {
   const char        szPrompt[]  = "%s> ";
   bool_t            fNeedPrompt = TRUE;
-  long              rspTime;
+  flytime_t         rspTime;
   int               ret         = 1;
   int               promptLen   = 0;
   int               len;
@@ -523,7 +521,7 @@ static int ChatClient(flyChatState_t *pState)
         else if(promptLen > 0)
         {
           // copy the line
-          FlyStrCpy(pState->szLastLine, FlyKeyPromptGets(pState->hPrompt), sizeof(pState->szLastLine));
+          FlyStrZCpy(pState->szLastLine, FlyKeyPromptGets(pState->hPrompt), sizeof(pState->szLastLine));
 
           // display help
           if((promptLen == 1) && (strcmp(FlyKeyPromptGets(pState->hPrompt), "?") == 0))
@@ -603,11 +601,11 @@ int main(int argc, const char *argv[])
   int               ret       = 1;
 
   memset(&state, 0, sizeof(state));
-  FlyStrCpy(state.szHost, CHAT_HOST, sizeof(state.szHost));
-  FlyStrCpy(state.szPort, CHAT_PORT, sizeof(state.szPort));
+  FlyStrZCpy(state.szHost, CHAT_HOST, sizeof(state.szHost));
+  FlyStrZCpy(state.szPort, CHAT_PORT, sizeof(state.szPort));
 
   // make sure we have good random #s
-  srandom(time(NULL));
+  FlyTimeSeedRandom();
 
   // load config data from the YAML file
   FlyYamlChatLoad(FLY_CHAT_YAML_SZ_CHAT_FILE, state.szHost, state.szPort);
@@ -616,9 +614,9 @@ int main(int argc, const char *argv[])
   if(ParseCmdline(argc, argv, &pszHost, &pszPort))
   {
     if(pszHost != NULL)
-      FlyStrCpy(state.szHost, pszHost, sizeof(state.szHost));
+      FlyStrZCpy(state.szHost, pszHost, sizeof(state.szHost));
     if(pszPort != NULL)
-      FlyStrCpy(state.szPort, pszPort, sizeof(state.szPort));
+      FlyStrZCpy(state.szPort, pszPort, sizeof(state.szPort));
 
     state.type = strchr(state.szHost, ':') ? FLY_SOCK_TYPE_IPV6_TCP : FLY_SOCK_TYPE_IPV4_TCP;
     printf("\nHost %s, port %s, type %u\n", state.szHost, state.szPort, state.type);

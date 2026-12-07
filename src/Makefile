@@ -1,6 +1,8 @@
-#  Ned Makefile for Test Suite
-#  Copyright (c) 2021 Drew Gislason, All Rights Reserved.
+#  Makefile for flychat and flyserver
+#  Copyright (c) 2022 Drew Gislason, All Rights Reserved.
 #
+#  Requires flylibc (https://github.com/drewagislason/flylibc) to be in the same folder as flychat,
+#  e.g. ~/projects/flychat/ and ~/projects/flylibc/
 
 UNAME=$(shell uname -s)
 
@@ -21,39 +23,59 @@ else
 endif
 
 # common dependancies
-DEPS=../inc/Fly.h
+DEPS=../../flylibc/inc/Fly.h ../inc/flychat.h
+
+# compile local, flychat lib and flylibc objs the same way
+vpath %.c ../lib ../../flylibc/lib
 
 # output folder
 OUT=out
 
-# defines
+# include folders
+INCLUDE=-I. -I../inc -I../../flylibc/inc
 
-CC=gcc
-INCLUDE=-I. -I ../inc
-DEFINES=-DFLY_DEBUG=1
+# defines
+DEFINES=-DDEBUG=1
+
+CC ?= cc
 CCFLAGS=-Wall -Werror $(HOSTFLAGS) $(INCLUDE) -o
 CFLAGS=-c $(DEFINES) $(CCFLAGS)
 LFLAGS=$(HOST_LFLAGS) -o
 
-OBJ_FLY_CHAT = \
+$(OUT)/%.o: %.c $(DEPS)
+	$(CC) $< $(CFLAGS) $@
+
+# objects from flylibc/lib/
+OBJ_FLYLIBC_CHAT = \
 	$(OUT)/FlyAes.o \
 	$(OUT)/FlyKey.o \
 	$(OUT)/FlyKeyPrompt.o \
+	$(OUT)/FlyMem.o \
+	$(OUT)/FlySec.o \
+	$(OUT)/FlySignal.o \
+	$(OUT)/FlySocket.o \
+	$(OUT)/FlyStr.o \
+	$(OUT)/FlyStrZ.o \
+	$(OUT)/FlyTime.o
+
+OBJ_FLYLIBC_SERVER = \
+	$(OUT)/FlyAes.o \
+	$(OUT)/FlyMem.o \
 	$(OUT)/FlySec.o \
 	$(OUT)/FlySocket.o \
-	$(OUT)/FlyTime.o \
-	$(OUT)/FlyUtilStr.o \
+	$(OUT)/FlyStr.o \
+	$(OUT)/FlyStrZ.o \
+	$(OUT)/FlyTime.o
+
+OBJ_FLY_CHAT = \
+	$(OBJ_FLYLIBC_CHAT) \
 	$(OUT)/flychatcmd.o \
 	$(OUT)/flychatsec.o \
 	$(OUT)/flychatyaml.o \
 	$(OUT)/flychat.o
 
 OBJ_FLY_SERVER = \
-	$(OUT)/FlyAes.o \
-	$(OUT)/FlySec.o \
-	$(OUT)/FlySocket.o \
-	$(OUT)/FlyTime.o \
-	$(OUT)/FlyUtilStr.o \
+	$(OBJ_FLYLIBC_SERVER) \
 	$(OUT)/flychatcmd.o \
 	$(OUT)/flyservcmd.o \
 	$(OUT)/flychatsec.o \
@@ -83,42 +105,13 @@ flyserver: mkout $(OBJ_FLY_SERVER)
 	$(CC) $(LFLAGS) $@ $(OBJ_FLY_SERVER)
 	@echo Linked $@ ...
 
-$(OUT)/%.o: ../lib/%.c $(DEPS)
-	$(CC) $< $(CFLAGS) $@
-
 # clean up files that don't need to be checked in to git
-# "test_*" are test case executables, "tmp_*" are temporary test case data
 clean:
 	rm -rf out/
 	rm -f *.log
 	rm -f flychat
-	rm -f flychatsec
 	rm -f flyserver
-	rm -f test
 
 # make the out folder
 mkout:
 	-if test ! -d $(OUT); then mkdir $(OUT); fi
-
-# Local files to compile
-$(OUT)/flychat.o: flychat.c $(DEPS)
-	$(CC) flychat.c $(CFLAGS) $@
-
-# Local files to compile
-$(OUT)/flyserver.o: flyserver.c $(DEPS)
-	$(CC) flyserver.c $(CFLAGS) $@
-
-$(OUT)/flychatcmd.o: flychatcmd.c $(DEPS)
-	$(CC) flychatcmd.c $(CFLAGS) $@
-
-$(OUT)/flychatsec.o: flychatsec.c $(DEPS)
-	$(CC) flychatsec.c $(CFLAGS) $@
-
-$(OUT)/flychatyaml.o: flychatyaml.c $(DEPS)
-	$(CC) flychatyaml.c $(CFLAGS) $@
-
-$(OUT)/flychatyamlserv.o: flychatyamlserv.c $(DEPS)
-	$(CC) flychatyamlserv.c $(CFLAGS) $@
-
-$(OUT)/flyservcmd.o: flyservcmd.c $(DEPS)
-	$(CC) flyservcmd.c $(CFLAGS) $@

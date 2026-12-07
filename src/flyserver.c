@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <signal.h>
 #include <stdlib.h>
-#include "FlyUtilStr.h"
+#include "FlyStr.h"
 #include "FlyTime.h"
 #include "FlyKey.h"
 #include "flychat.h"
@@ -441,7 +441,6 @@ static void ConnectionRemoveUser(flyChatUser_t *pUser)
   servConnection_t   *pConnection;
   unsigned            maxConnections  = 0;
   unsigned            i;
-  unsigned            lenLeft;
   char                szOut[CHAT_PACKET_SIZE];
 
   FlyAssert(pUser);
@@ -454,9 +453,9 @@ static void ConnectionRemoveUser(flyChatUser_t *pUser)
       pConnection->pUser = NULL;
 
       // send out username,:logout,Admin Removed username
-      lenLeft = FlyStrCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
-      lenLeft = FlyStrCat(szOut, ",:logout,", lenLeft);
-      snprintf(&szOut[strlen(szOut)], lenLeft, "Admin logged out %s\n", pUser->szName);
+      FlyStrZCpy(szOut, pUser->szName, CHAT_PACKET_SIZE);
+      FlyStrZCat(szOut, ",:logout,", CHAT_PACKET_SIZE);
+      snprintf(&szOut[strlen(szOut)], CHAT_PACKET_SIZE - strlen(szOut), "Admin logged out %s\n", pUser->szName);
       printf("%s\n", szOut);
       FlyChatSecSend(pConnection->hChatSec, pConnection->hAddr, szOut, strlen(szOut) + 1);
     }
@@ -531,10 +530,10 @@ flyChatUser_t * FlyChatUserCreate(const char *szName, const char *szPwd, bool_t 
       if(strlen(pUser->szName) == 0)
       {
         printf("found empty user slot %u\n", i);
-        FlyStrCpy(pUser->szName, szName, CHAT_NAME_SIZE);
-        FlyStrCpy(pUser->szPwd, szPwd, CHAT_PWD_SIZE);
+        FlyStrZCpy(pUser->szName, szName, CHAT_NAME_SIZE);
+        FlyStrZCpy(pUser->szPwd, szPwd, CHAT_PWD_SIZE);
         pUser->fAdmin = fAdmin;
-        FlyStrCpy(pUser->szDescription, szDescription, CHAT_MSG_SIZE);
+        FlyStrZCpy(pUser->szDescription, szDescription, CHAT_MSG_SIZE);
 
         // set up following. All users follow #all, admins follow #admin
         pUser->nFollowing = 0;
@@ -887,7 +886,7 @@ flyChatStatus_t FlyChatTopicAdd(const char *szTopic, const char *szPwd, const ch
     if(pTopic == NULL)
     {
       // add topic if there is room
-#if 1 // FLY_DEBUG
+#if 1 // DEBUG
       printf("adding new topic %s\n", szTopic);
 #endif
       pTopic = FlyChatTopicArray(&maxTopics);
@@ -896,13 +895,13 @@ flyChatStatus_t FlyChatTopicAdd(const char *szTopic, const char *szPwd, const ch
         // found empty topic slot, use it
         if(strlen(pTopic->szTopic) == 0)
         {
-#if 1 // FLY_DEBUG
+#if 1 // DEBUG
           printf("found empty topic slot %u\n", i);
 #endif
-          FlyStrCpy(pTopic->szTopic, szTopic, CHAT_NAME_SIZE);
+          FlyStrZCpy(pTopic->szTopic, szTopic, CHAT_NAME_SIZE);
           pTopic->szPwd[0] = '\0';
           if(strlen(szPwd))
-            FlyStrCpy(pTopic->szPwd, szPwd, CHAT_PWD_SIZE);
+            FlyStrZCpy(pTopic->szPwd, szPwd, CHAT_PWD_SIZE);
           strcpy(pTopic->szDescription, szDescription);
           break;
         }
@@ -1274,7 +1273,7 @@ static int ChatServer(flyChatServer_t *pServer)
       } while(hAddr);
 
       if(!fActivity)
-        FlySleepMs(5);
+        FlyTimeMsSleep(5);
     }
 
     ConnectionCloseAll();
@@ -1304,11 +1303,11 @@ int main(int argc, const char *argv[])
   ChatServerSet(pServer);
 
   // make sure we have good random #s
-  srandom(time(NULL));
+  FlyTimeSeedRandom();
 
   // load the external .yaml files for initial tlopics and users. Topics MUST be loaded 1st.
-  FlyStrCpy(pServer->szHost, CHAT_HOST, sizeof(pServer->szHost));
-  FlyStrCpy(pServer->szPort, CHAT_PORT, sizeof(pServer->szPort));
+  FlyStrZCpy(pServer->szHost, CHAT_HOST, sizeof(pServer->szHost));
+  FlyStrZCpy(pServer->szPort, CHAT_PORT, sizeof(pServer->szPort));
   if(!FlyYamlTopicLoad(FLY_CHAT_YAML_SZ_TOPICS_FILE, pServer->aChatTopics, NumElements(pServer->aChatTopics)))
     ret = 1;
   if(!FlyYamlUserLoad(FLY_CHAT_YAML_SZ_USERS_FILE, pServer->aChatUsers, NumElements(pServer->aChatUsers)))
@@ -1326,9 +1325,9 @@ int main(int argc, const char *argv[])
   if(!ParseCmdline(argc, argv, &pszHost, &pszPort))
     return 1;
   if(pszHost != NULL)
-    FlyStrCpy(pServer->szHost, pszHost, sizeof(pServer->szHost));
+    FlyStrZCpy(pServer->szHost, pszHost, sizeof(pServer->szHost));
   if(pszPort != NULL)
-    FlyStrCpy(pServer->szPort, pszPort, sizeof(pServer->szPort));
+    FlyStrZCpy(pServer->szPort, pszPort, sizeof(pServer->szPort));
 
   // handle Ctrl-C
   signal(SIGINT, INThandler);
