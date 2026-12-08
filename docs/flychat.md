@@ -1,15 +1,13 @@
 # Flychat Documentation
 
-Aug 14, 2022
+December 7, 2026  
+Disclaimer: this software is provided as-is. It's your own darn fault for using it.
+Copyright 2026 by Drew Gislason. All rights reserved.  
 
 @defgroup  flychat - A simple text-only chat that works with flyserver
 
 flychat is an encrypted a text chat and server. The "fly" is a geek reference to FireFly, a space
 western TV show.
-
-Copyright 2022 by Drew Gislason. All rights reserved.
-
-Disclaimer: this software is provided as-is. It's your own darn fault for using it.
 
 ## Flychat Client
 
